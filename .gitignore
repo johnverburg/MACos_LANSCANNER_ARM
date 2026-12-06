@@ -2,5 +2,4 @@ node_modules/
 release/
 dist/
 *.dmg
-*.dmg.zip
 .DS_Store

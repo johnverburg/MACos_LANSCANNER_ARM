@@ -32,8 +32,10 @@ subnet. For routed subnets you see only the devices that reply to ping.
 
 ## Download
 
-The ready-made app is attached to the
-[latest release](../../releases/latest) as `Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip`.
+Download `Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip` from the
+[latest release](../../releases/latest), or directly:
+[Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip](../../releases/latest/download/Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip).
+
 Unzip it, open the DMG and drag the app to Applications.
 
 This build is ad-hoc signed, not notarized by Apple. On first launch macOS blocks it: go to
