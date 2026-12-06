@@ -1,0 +1,88 @@
+{
+  "name": "johnny-bravo-lan-scanner",
+  "productName": "Johnny Bravo LAN Scanner",
+  "version": "1.2.0",
+  "description": "LAN scanner for macOS",
+  "main": "main.js",
+  "author": "John",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js",
+    "dist:mac": "electron-builder --mac dmg --arm64"
+  },
+  "dependencies": {
+    "dns-packet": "^5.6.1",
+    "oui-data": "^2.1.55"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^44.9.3",
+    "electron-builder": "^26.18.1"
+  },
+  "build": {
+    "appId": "nl.johnnybravo.lanscanner",
+    "productName": "Johnny Bravo LAN Scanner",
+    "copyright": "Johnny Bravo LAN Scanner",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "package.json",
+      "!test.js",
+      "!smoke.js",
+      "!build/**",
+      "!dist/**",
+      "!release/**"
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "minimumSystemVersion": "13.0",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Johnny Bravo LAN Scanner zoekt apparaten op je lokale netwerk en controleert welke poorten open staan.",
+        "NSBonjourServices": [
+          "_services._dns-sd._udp"
+        ]
+      }
+    },
+    "dmg": {
+      "title": "Johnny Bravo LAN Scanner",
+      "artifactName": "Johnny-Bravo-LAN-Scanner-${version}-${arch}.${ext}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 390,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    }
+  }
+}
