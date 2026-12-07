@@ -48,6 +48,7 @@ const el = {
   rows: $('rows'), empty: $('empty'), status: $('status'), progress: $('progress'), bar: $('progressBar'),
   filter: $('filter'), onlyUp: $('onlyUp'), count: $('count'), selAll: $('selAll'),
   netChip: $('netChip'), netLabel: $('netLabel'), lang: $('lang'),
+  updChip: $('updChip'), updLabel: $('updLabel'),
 };
 
 function portMode() {
@@ -91,6 +92,7 @@ function applyLanguage() {
   $('commonLabel').textContent = t('mode_common', { n: state.commonPortCount });
   el.lang.value = lang;
   renderNetChip();
+  renderUpdateChip();
   renderSubnetHint();
   renderStatus();
   render();
@@ -116,6 +118,17 @@ function errorText(res) {
   const key = 'err_' + (res.code || 'unknown');
   return I18N.en[key] ? t(key, params) : t('err_unknown', params);
 }
+
+/* ---------- updates ---------- */
+let updateVersion = null;
+function renderUpdateChip() {
+  el.updChip.hidden = !updateVersion;
+  if (updateVersion) {
+    el.updLabel.textContent = t('update_chip', { v: updateVersion });
+    el.updChip.title = t('update_title');
+  }
+}
+el.updChip.addEventListener('click', () => jb.updatePrompt());
 
 /* ---------- weergave ---------- */
 /** De status wordt als functie bewaard, zodat hij bij een taalwissel opnieuw vertaald wordt. */
@@ -406,6 +419,21 @@ async function stop() {
 /* ---------- gebeurtenissen uit het hoofdproces ---------- */
 jb.onEvent((e) => {
   switch (e.type) {
+    case 'update:available':
+      updateVersion = e.version;
+      renderUpdateChip();
+      break;
+    case 'update:progress':
+      if (e.stage === 'download') {
+        setProgress(e.total ? e.done / e.total : 0);
+        setStatus(() => t('st_update_download', { pct: e.total ? Math.round((e.done / e.total) * 100) : 0 }));
+      } else if (e.stage === 'failed') {
+        setProgress(0);
+        setStatus(() => t('st_update_failed'), true);
+      } else {
+        setStatus(() => t('st_update_' + e.stage));
+      }
+      break;
     case 'host': {
       const prev = state.hosts.get(e.host.ip) || {};
       state.hosts.set(e.host.ip, { ...prev, ...e.host });

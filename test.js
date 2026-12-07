@@ -50,6 +50,21 @@ try { u.parsePorts('x1'); } catch (e) { assert.equal(e.code, 'port_invalid'); as
 assert.equal(lookupVendor(''), '');
 assert.ok(COMMON_PORTS.length > 100);
 
+// Updater: releasekeuze, versies en app-pad
+const upd = require('./lib/updater');
+assert.equal(upd.cmpVersion('1.3.0', '1.2.0'), 1); assert.equal(upd.cmpVersion('1.2.0', '1.2.0'), 0); assert.equal(upd.cmpVersion('1.2.9', '1.10.0'), -1);
+const rel = upd.parseRelease({ tag_name: 'v1.3.0', body: 'x', html_url: 'https://example/r', draft: false, prerelease: false, assets: [
+  { name: 'Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg.zip', browser_download_url: 'https://example/a.zip', size: 10, digest: 'sha256:ab' },
+  { name: 'Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg', browser_download_url: 'https://example/a.dmg', size: 9, digest: 'sha256:cd' },
+  { name: 'SHA256SUMS.txt', browser_download_url: 'https://example/sums' }] });
+assert.equal(rel.version, '1.3.0'); assert.equal(rel.asset.name, 'Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg'); assert.equal(rel.sumsUrl, 'https://example/sums');
+// de huidige release heeft tag "MacOS": de versie komt uit de bestandsnaam
+assert.equal(upd.parseRelease({ tag_name: 'MacOS', assets: [{ name: 'Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip', browser_download_url: 'u' }] }).version, '1.2.0');
+assert.equal(upd.parseRelease({ tag_name: 'v9', draft: true, assets: [{ name: 'Johnny-Bravo-LAN-Scanner-9.0.0-arm64.dmg', browser_download_url: 'u' }] }), null);
+assert.equal(upd.parseRelease({ tag_name: 'v9', assets: [{ name: 'other.zip', browser_download_url: 'u' }] }), null);
+assert.equal(upd.currentBundle('/Applications/Johnny Bravo LAN Scanner.app/Contents/MacOS/Johnny Bravo LAN Scanner'), '/Applications/Johnny Bravo LAN Scanner.app');
+assert.equal(upd.currentBundle('/usr/local/bin/node'), null);
+
 // Poortscan tegen een lokale testserver
 const srv = net.createServer(s => s.end()).listen(0, '127.0.0.1', async () => {
   const port = srv.address().port;

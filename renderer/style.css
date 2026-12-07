@@ -74,6 +74,9 @@ button, input { font: inherit; color: inherit; }
 .net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .net-chip.ok .net-dot { background: var(--up); }
 .net-chip.err .net-dot { background: var(--down); }
+.net-chip.upd { color: var(--text); border-color: var(--blonde, #ffc629); }
+.net-chip.upd .net-dot { background: var(--blonde, #ffc629); }
+.net-chip[hidden] { display: none; }
 
 .controls { display: flex; align-items: flex-start; gap: 16px; padding: 6px 16px 10px; }
 .controls.ports { padding-top: 0; padding-left: 132px; align-items: flex-end; }

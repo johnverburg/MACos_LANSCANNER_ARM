@@ -1,10 +1,11 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, nativeTheme, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, Menu, dialog, shell } = require('electron');
 const path = require('path');
 const { getNetworkInfo } = require('./lib/netinfo');
 const { parseTargets, parsePorts } = require('./lib/netutil');
 const { HostScan } = require('./lib/hostscan');
 const { PortScan, COMMON_PORTS } = require('./lib/portscan');
+const updater = require('./lib/updater');
 
 app.setName('Johnny Bravo LAN Scanner');
 nativeTheme.themeSource = 'system'; // licht/donker volgt de systeeminstelling
@@ -119,7 +120,73 @@ const MENU = {
   de: { about: 'Über', hide: '%s ausblenden', hideOthers: 'Andere ausblenden', showAll: 'Alle einblenden', quit: '%s beenden', edit: 'Bearbeiten', undo: 'Widerrufen', redo: 'Wiederholen', cut: 'Ausschneiden', copy: 'Kopieren', paste: 'Einsetzen', selectAll: 'Alles auswählen', window: 'Fenster', minimize: 'Im Dock ablegen', close: 'Fenster schließen' },
 };
 
-function buildMenu(lang) {
+/* ---------- updates (GitHub releases) ---------- */
+const UPD = {
+  nl: { menu: 'Zoek naar updates…', title: 'Update', available: 'Versie {v} is beschikbaar', current: 'Je hebt versie {c}.', install: 'Installeren', later: 'Later', notes: 'Wat is er nieuw', latest: 'Je hebt de nieuwste versie ({c}).', failed: 'Zoeken naar updates is mislukt.', installFailed: 'De update is niet geïnstalleerd.', manual: 'Het programma kan zichzelf niet bijwerken (geen schrijfrechten in de map met de app). De downloadpagina wordt geopend.', notPackaged: 'Bijwerken werkt alleen in de geïnstalleerde app.', noChecksum: 'Bij deze release staat geen controlegetal; de update wordt niet geïnstalleerd.', badChecksum: 'Het gedownloade bestand klopt niet met het controlegetal; de update wordt niet geïnstalleerd.', busy: 'Stop eerst de scan.', detail: 'De app downloadt de nieuwe versie, controleert die (SHA-256 en codesignatuur) en start daarna opnieuw.' },
+  en: { menu: 'Check for Updates…', title: 'Update', available: 'Version {v} is available', current: 'You have version {c}.', install: 'Install', later: 'Later', notes: 'What’s new', latest: 'You have the latest version ({c}).', failed: 'Checking for updates failed.', installFailed: 'The update was not installed.', manual: 'The app cannot update itself (no write access to the folder it is in). The download page will open.', notPackaged: 'Updating only works in the installed app.', noChecksum: 'This release has no checksum; the update is not installed.', badChecksum: 'The downloaded file does not match its checksum; the update is not installed.', busy: 'Stop the scan first.', detail: 'The app downloads the new version, verifies it (SHA-256 and code signature) and then restarts.' },
+  de: { menu: 'Nach Updates suchen…', title: 'Update', available: 'Version {v} ist verfügbar', current: 'Du hast Version {c}.', install: 'Installieren', later: 'Später', notes: 'Neuigkeiten', latest: 'Du hast die neueste Version ({c}).', failed: 'Die Suche nach Updates ist fehlgeschlagen.', installFailed: 'Das Update wurde nicht installiert.', manual: 'Die App kann sich nicht selbst aktualisieren (keine Schreibrechte im Ordner der App). Die Downloadseite wird geöffnet.', notPackaged: 'Aktualisieren geht nur in der installierten App.', noChecksum: 'Diese Version hat keine Prüfsumme; das Update wird nicht installiert.', badChecksum: 'Die heruntergeladene Datei passt nicht zur Prüfsumme; das Update wird nicht installiert.', busy: 'Beende zuerst den Scan.', detail: 'Die App lädt die neue Version herunter, prüft sie (SHA-256 und Codesignatur) und startet dann neu.' },
+};
+let lang = 'en';
+let pendingUpdate = null;
+let installing = false;
+const u = (k, p = {}) => String((UPD[lang] || UPD.en)[k]).replace(/\{(\w)\}/g, (_, x) => (x in p ? p[x] : ''));
+const userAgent = () => `JohnnyBravoLanScanner/${app.getVersion()}`;
+
+async function checkForUpdates(manual) {
+  let info;
+  try {
+    info = await updater.checkLatest(app.getVersion());
+  } catch (err) {
+    if (manual && win) dialog.showMessageBox(win, { type: 'warning', message: u('failed'), detail: String(err.message || err) });
+    return;
+  }
+  if (info.available) {
+    pendingUpdate = info;
+    send('update:available', { version: info.version });
+    if (manual) promptUpdate();
+  } else if (manual && win) {
+    dialog.showMessageBox(win, { type: 'info', message: u('latest', { c: app.getVersion() }) });
+  }
+}
+
+async function promptUpdate() {
+  const info = pendingUpdate;
+  if (!info || !win || installing) return;
+  const notes = (info.notes || '').replace(/\*\*/g, '').trim();
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    message: u('available', { v: info.version }),
+    detail: `${u('current', { c: app.getVersion() })}\n\n${notes ? notes.slice(0, 1500) + '\n\n' : ''}${u('detail')}`,
+    buttons: [u('install'), u('later'), u('notes')],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 2) { shell.openExternal(info.page); return; }
+  if (response !== 0) return;
+  if (hostScan || portScan) { dialog.showMessageBox(win, { type: 'warning', message: u('busy') }); return; }
+  installing = true;
+  try {
+    const res = await updater.downloadAndInstall(info, {
+      userAgent: userAgent(),
+      onStage: (stage) => send('update:progress', { stage }),
+      onProgress: (done, total) => send('update:progress', { stage: 'download', done, total }),
+    });
+    if (res.ok) { app.quit(); return; }
+    await dialog.showMessageBox(win, { type: 'info', message: u('manual') });
+    shell.openExternal(info.page);
+  } catch (err) {
+    const key = { not_packaged: 'notPackaged', no_checksum: 'noChecksum', bad_checksum: 'badChecksum' }[err.code];
+    send('update:progress', { stage: 'failed' });
+    dialog.showMessageBox(win, { type: 'warning', message: u('installFailed'), detail: key ? u(key) : String(err.message || err) });
+  } finally {
+    installing = false;
+  }
+}
+
+ipcMain.handle('update:prompt', async () => { promptUpdate(); return { ok: true }; });
+
+function buildMenu(newLang) {
+  lang = ['nl', 'en', 'de'].includes(newLang) ? newLang : 'en';
   const m = MENU[lang] || MENU.en;
   const name = app.getName();
   const withName = (label) => (label.includes('%s') ? label.replace('%s', name) : `${label} ${name}`);
@@ -129,6 +196,7 @@ function buildMenu(lang) {
         label: name,
         submenu: [
           { role: 'about', label: withName(m.about) },
+          { label: (UPD[lang] || UPD.en).menu, click: () => checkForUpdates(true) },
           { type: 'separator' },
           { role: 'hide', label: withName(m.hide) },
           { role: 'hideOthers', label: m.hideOthers },
@@ -169,6 +237,9 @@ ipcMain.handle('meta', async () => ({ commonPortCount: COMMON_PORTS.length, vers
 
 app.whenReady().then(() => {
   createWindow();
+  buildMenu(lang);
+  // quietly look for a newer release a few seconds after start (only in the installed app)
+  if (updater.currentBundle()) setTimeout(() => checkForUpdates(false), 4000);
   if (process.env.JB_SMOKE) {
     try {
       require('./smoke')(win);

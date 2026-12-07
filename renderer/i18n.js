@@ -2,6 +2,13 @@
 /* Vertalingen: Nederlands, Engels en Duits. Functies worden gebruikt waar enkelvoud/meervoud verschilt. */
 window.I18N = {
   nl: {
+    update_chip: 'Update {v} beschikbaar',
+    update_title: 'Klik om de nieuwe versie te installeren',
+    st_update_download: 'Update downloaden… {pct}%',
+    st_update_verify: 'Update controleren…',
+    st_update_unpack: 'Update uitpakken…',
+    st_update_install: 'Update installeren; de app start zo opnieuw…',
+    st_update_failed: 'De update is niet geïnstalleerd.',
     locale: 'nl-NL',
     language: 'Taal',
     chip_title: 'Klik om de actieve verbinding opnieuw te detecteren',
@@ -69,6 +76,13 @@ window.I18N = {
   },
 
   en: {
+    update_chip: 'Update {v} available',
+    update_title: 'Click to install the new version',
+    st_update_download: 'Downloading update… {pct}%',
+    st_update_verify: 'Verifying update…',
+    st_update_unpack: 'Unpacking update…',
+    st_update_install: 'Installing update; the app restarts in a moment…',
+    st_update_failed: 'The update was not installed.',
     locale: 'en-GB',
     language: 'Language',
     chip_title: 'Click to detect the active connection again',
@@ -136,6 +150,13 @@ window.I18N = {
   },
 
   de: {
+    update_chip: 'Update {v} verfügbar',
+    update_title: 'Klicken, um die neue Version zu installieren',
+    st_update_download: 'Update wird geladen… {pct}%',
+    st_update_verify: 'Update wird geprüft…',
+    st_update_unpack: 'Update wird entpackt…',
+    st_update_install: 'Update wird installiert; die App startet gleich neu…',
+    st_update_failed: 'Das Update wurde nicht installiert.',
     locale: 'de-DE',
     language: 'Sprache',
     chip_title: 'Klicken, um die aktive Verbindung erneut zu erkennen',

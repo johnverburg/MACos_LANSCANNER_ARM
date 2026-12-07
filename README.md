@@ -18,6 +18,11 @@ subnets and can check which TCP ports they have open.
 - **Languages**: Dutch, English and German, switchable in the title bar. On first start it follows
   the system language.
 - **Light and dark mode**: follows the macOS setting.
+- **Updates**: a few seconds after start the app checks this repository for a newer release. If
+  there is one, a yellow "Update available" chip appears in the title bar; you can also use
+  **Johnny Bravo LAN Scanner › Check for Updates…**. Install downloads the new DMG, checks its
+  SHA-256 against the checksum GitHub publishes for the file, verifies the code signature, replaces
+  the app and restarts it.
 
 ### How devices are found
 
@@ -32,11 +37,11 @@ subnet. For routed subnets you see only the devices that reply to ping.
 
 ## Download
 
-Download `Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip` from the
+Download `Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg` from the
 [latest release](../../releases/latest), or directly:
-[Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip](../../releases/latest/download/Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip).
+[Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg](../../releases/latest/download/Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg).
 
-Unzip it, open the DMG and drag the app to Applications.
+Open the DMG and drag the app to Applications.
 
 This build is ad-hoc signed, not notarized by Apple. On first launch macOS blocks it: go to
 **System Settings > Privacy & Security** and click **Open Anyway**. On the first scan, allow access
@@ -80,6 +85,19 @@ the DMG in `release/` freely.
 Software that a Jamf Pro policy installs gets no quarantine flag, so even an ad-hoc signed build
 starts without a prompt. Package the app from `release/mac-arm64` into a .pkg with Jamf Composer
 (target: /Applications) and deploy it through a policy.
+
+## Publishing a release (for the update button)
+
+1. Raise `version` in `package.json` (for example with `npm version 1.4.0 --no-git-tag-version`) and
+   commit.
+2. Build on the Mac with `./install-on-mac.command`. The DMG lands in
+   `release/Johnny-Bravo-LAN-Scanner-<version>-arm64.dmg`.
+3. Create a GitHub release with tag `v<version>` and attach that DMG, under exactly that name.
+   A zipped DMG (`.dmg.zip`) works too.
+
+The app reads the version from the file name. GitHub publishes a SHA-256 for every file you attach,
+and the updater checks the download against it. If the app sits in a folder you cannot write to,
+the update button opens the release page instead.
 
 ## Development
 

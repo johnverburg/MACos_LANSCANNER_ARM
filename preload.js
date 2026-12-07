@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld('jb', {
   startPorts: (opts) => ipcRenderer.invoke('ports:start', opts),
   stop: () => ipcRenderer.invoke('stop'),
   setLanguage: (lang) => ipcRenderer.invoke('lang:set', lang),
+  updatePrompt: () => ipcRenderer.invoke('update:prompt'),
   onEvent: (cb) => ipcRenderer.on('evt', (_e, data) => cb(data)),
 });
