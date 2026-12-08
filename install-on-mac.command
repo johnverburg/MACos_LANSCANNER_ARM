@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Johnny Bravo LAN Scanner on this Mac (Apple Silicon) and installs it in /Applications.
+# Builds stack42 LAN Scanner on this Mac (Apple Silicon) and installs it in /Applications.
 #
 # - If a "Developer ID Application" certificate is in your keychain, the app is signed with it.
 #   If notarization credentials are also set in the environment (see README), Apple notarizes it
@@ -33,15 +33,18 @@ fi
 echo "==> Building app and DMG"
 npm run dist:mac
 
-APP="release/mac-arm64/Johnny Bravo LAN Scanner.app"
+APP="release/mac-arm64/stack42 LAN Scanner.app"
 echo "==> Verifying signature"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "==> Installing in /Applications"
+osascript -e 'quit app "stack42 LAN Scanner"' >/dev/null 2>&1 || true
+# Before 1.4.0 the app was called "Johnny Bravo LAN Scanner"; remove that copy as well.
 osascript -e 'quit app "Johnny Bravo LAN Scanner"' >/dev/null 2>&1 || true
 rm -rf "/Applications/Johnny Bravo LAN Scanner.app"
-ditto "$APP" "/Applications/Johnny Bravo LAN Scanner.app"
+rm -rf "/Applications/stack42 LAN Scanner.app"
+ditto "$APP" "/Applications/stack42 LAN Scanner.app"
 
 echo
 echo "Done. The DMG for other Macs is in: $(pwd)/release"
-open "/Applications/Johnny Bravo LAN Scanner.app"
+open "/Applications/stack42 LAN Scanner.app"

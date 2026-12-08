@@ -1,7 +1,7 @@
 {
-  "name": "johnny-bravo-lan-scanner",
-  "productName": "Johnny Bravo LAN Scanner",
-  "version": "1.3.0",
+  "name": "stack42-lan-scanner",
+  "productName": "stack42 LAN Scanner",
+  "version": "1.4.0",
   "description": "LAN scanner for macOS",
   "main": "main.js",
   "author": "John",
@@ -21,9 +21,9 @@
     "electron-builder": "^26.18.1"
   },
   "build": {
-    "appId": "nl.johnnybravo.lanscanner",
-    "productName": "Johnny Bravo LAN Scanner",
-    "copyright": "Johnny Bravo LAN Scanner",
+    "appId": "nl.stack42.lanscanner",
+    "productName": "stack42 LAN Scanner",
+    "copyright": "stack42",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -58,15 +58,15 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSLocalNetworkUsageDescription": "Johnny Bravo LAN Scanner zoekt apparaten op je lokale netwerk en controleert welke poorten open staan.",
+        "NSLocalNetworkUsageDescription": "stack42 LAN Scanner zoekt apparaten op je lokale netwerk en controleert welke poorten open staan.",
         "NSBonjourServices": [
           "_services._dns-sd._udp"
         ]
       }
     },
     "dmg": {
-      "title": "Johnny Bravo LAN Scanner",
-      "artifactName": "Johnny-Bravo-LAN-Scanner-${version}-${arch}.${ext}",
+      "title": "stack42 LAN Scanner",
+      "artifactName": "stack42-LAN-Scanner-${version}-${arch}.${ext}",
       "contents": [
         {
           "x": 150,

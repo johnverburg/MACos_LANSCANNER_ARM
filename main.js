@@ -1,13 +1,25 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, nativeTheme, Menu, dialog, shell } = require('electron');
 const path = require('path');
+const { spawn } = require('child_process');
 const { getNetworkInfo } = require('./lib/netinfo');
 const { parseTargets, parsePorts } = require('./lib/netutil');
 const { HostScan } = require('./lib/hostscan');
 const { PortScan, COMMON_PORTS } = require('./lib/portscan');
 const updater = require('./lib/updater');
+const rename = require('./lib/rename');
 
-app.setName('Johnny Bravo LAN Scanner');
+app.setName(rename.NEW_NAME);
+
+// Coming from "Johnny Bravo LAN Scanner" (1.3.0 and older): rename our own bundle and restart from it,
+// or, if that isn't needed, carry the old settings over before Chromium opens its profile.
+const moved = rename.renameLegacyBundle(process.execPath);
+if (moved) {
+  spawn('/usr/bin/open', ['-n', moved.to], { detached: true, stdio: 'ignore' }).unref();
+  app.exit(0);
+} else {
+  rename.migrateUserData(app.getPath('appData'), app.getPath('userData'));
+}
 nativeTheme.themeSource = 'system'; // licht/donker volgt de systeeminstelling
 
 let win = null;
@@ -26,7 +38,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 520,
     show: false,
-    title: 'Johnny Bravo LAN Scanner',
+    title: rename.NEW_NAME,
     titleBarStyle: 'hiddenInset',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1f' : '#ffffff',
     webPreferences: {
@@ -130,7 +142,7 @@ let lang = 'en';
 let pendingUpdate = null;
 let installing = false;
 const u = (k, p = {}) => String((UPD[lang] || UPD.en)[k]).replace(/\{(\w)\}/g, (_, x) => (x in p ? p[x] : ''));
-const userAgent = () => `JohnnyBravoLanScanner/${app.getVersion()}`;
+const userAgent = () => `stack42LanScanner/${app.getVersion()}`;
 
 async function checkForUpdates(manual) {
   let info;
@@ -236,6 +248,7 @@ ipcMain.handle('lang:set', async (_e, lang) => {
 ipcMain.handle('meta', async () => ({ commonPortCount: COMMON_PORTS.length, version: app.getVersion() }));
 
 app.whenReady().then(() => {
+  if (moved) return; // this process is about to exit; the renamed app starts on its own
   createWindow();
   buildMenu(lang);
   // quietly look for a newer release a few seconds after start (only in the installed app)

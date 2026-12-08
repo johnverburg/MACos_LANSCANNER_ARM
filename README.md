@@ -1,4 +1,6 @@
-# Johnny Bravo LAN Scanner (macOS, Apple Silicon)
+# stack42 LAN Scanner (macOS, Apple Silicon)
+
+Formerly called *Johnny Bravo LAN Scanner*; renamed in version 1.4.0.
 
 A local network scanner for Macs with an M-series chip. It finds the devices on one or more
 subnets and can check which TCP ports they have open.
@@ -20,7 +22,7 @@ subnets and can check which TCP ports they have open.
 - **Light and dark mode**: follows the macOS setting.
 - **Updates**: a few seconds after start the app checks this repository for a newer release. If
   there is one, a yellow "Update available" chip appears in the title bar; you can also use
-  **Johnny Bravo LAN Scanner › Check for Updates…**. Install downloads the new DMG, checks its
+  **stack42 LAN Scanner › Check for Updates…**. Install downloads the new DMG, checks its
   SHA-256 against the checksum GitHub publishes for the file, verifies the code signature, replaces
   the app and restarts it.
 
@@ -37,15 +39,24 @@ subnet. For routed subnets you see only the devices that reply to ping.
 
 ## Download
 
-Download `Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg` from the
+Download `stack42-LAN-Scanner-1.4.0-arm64.dmg` from the
 [latest release](../../releases/latest), or directly:
-[Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg](../../releases/latest/download/Johnny-Bravo-LAN-Scanner-1.3.0-arm64.dmg).
+[stack42-LAN-Scanner-1.4.0-arm64.dmg](../../releases/latest/download/stack42-LAN-Scanner-1.4.0-arm64.dmg).
 
 Open the DMG and drag the app to Applications.
 
 This build is ad-hoc signed, not notarized by Apple. On first launch macOS blocks it: go to
 **System Settings > Privacy & Security** and click **Open Anyway**. On the first scan, allow access
 to the local network.
+
+## Upgrading from Johnny Bravo LAN Scanner
+
+Up to version 1.3.0 the app was called *Johnny Bravo LAN Scanner*. If you have 1.3.0, the update
+button installs 1.4.0 for you: on its first start the app renames itself to
+*stack42 LAN Scanner* in Applications and restarts. Your language setting is kept. Because the app
+has a new identity, macOS asks once more for access to the local network.
+
+If you have 1.2.0 or older, download the DMG above and delete the old app from Applications.
 
 ## Install without any macOS warning (recommended)
 
@@ -91,9 +102,12 @@ starts without a prompt. Package the app from `release/mac-arm64` into a .pkg wi
 1. Raise `version` in `package.json` (for example with `npm version 1.4.0 --no-git-tag-version`) and
    commit.
 2. Build on the Mac with `./install-on-mac.command`. The DMG lands in
-   `release/Johnny-Bravo-LAN-Scanner-<version>-arm64.dmg`.
+   `release/stack42-LAN-Scanner-<version>-arm64.dmg`.
 3. Create a GitHub release with tag `v<version>` and attach that DMG, under exactly that name.
    A zipped DMG (`.dmg.zip`) works too.
+4. As long as people may still run 1.3.0, also attach a copy of the same DMG named
+   `Johnny-Bravo-LAN-Scanner-<version>-arm64.dmg`. The update button in 1.3.0 only recognizes the
+   old name; 1.4.0 and later recognize both and prefer the new one.
 
 The app reads the version from the file name. GitHub publishes a SHA-256 for every file you attach,
 and the updater checks the download against it. If the app sits in a folder you cannot write to,
@@ -111,7 +125,7 @@ npm run dist:mac   # build the app and DMG (on a Mac)
 | Path | Contents |
 | --- | --- |
 | `main.js`, `preload.js` | Electron main process and the bridge to the interface |
-| `lib/` | Network detection, host scan, name resolution, vendor lookup, port scan |
+| `lib/` | Network detection, host scan, name resolution, vendor lookup, port scan, updater, rename from the old app name |
 | `renderer/` | Interface, styling and translations (`i18n.js`) |
 | `build/` | App icon, entitlements for notarization, and a script to build a DMG on Linux |
 
