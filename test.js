@@ -62,54 +62,60 @@ assert.equal(rel.version, '1.3.0'); assert.equal(rel.asset.name, 'Johnny-Bravo-L
 assert.equal(upd.parseRelease({ tag_name: 'MacOS', assets: [{ name: 'Johnny-Bravo-LAN-Scanner-1.2.0-arm64.dmg.zip', browser_download_url: 'u' }] }).version, '1.2.0');
 assert.equal(upd.parseRelease({ tag_name: 'v9', draft: true, assets: [{ name: 'Johnny-Bravo-LAN-Scanner-9.0.0-arm64.dmg', browser_download_url: 'u' }] }), null);
 assert.equal(upd.parseRelease({ tag_name: 'v9', assets: [{ name: 'other.zip', browser_download_url: 'u' }] }), null);
-assert.equal(upd.currentBundle('/Applications/stack42 LAN Scanner.app/Contents/MacOS/stack42 LAN Scanner'), '/Applications/stack42 LAN Scanner.app');
+assert.equal(upd.currentBundle('/Applications/Johnny Bravo LAN Scanner.app/Contents/MacOS/Johnny Bravo LAN Scanner'), '/Applications/Johnny Bravo LAN Scanner.app');
 assert.equal(upd.currentBundle('/usr/local/bin/node'), null);
-// nieuwe naam (1.4.0+): wordt gevonden, en wint van de oude naam bij dezelfde versie
-const both = upd.parseRelease({ tag_name: 'v1.4.0', assets: [
-  { name: 'Johnny-Bravo-LAN-Scanner-1.4.0-arm64.dmg', browser_download_url: 'old', digest: 'sha256:aa' },
-  { name: 'stack42-LAN-Scanner-1.4.0-arm64.dmg', browser_download_url: 'new', digest: 'sha256:bb' },
-  { name: 'stack42-LAN-Scanner-1.4.0-arm64.dmg.zip', browser_download_url: 'newzip' }] });
-assert.equal(both.version, '1.4.0'); assert.equal(both.asset.name, 'stack42-LAN-Scanner-1.4.0-arm64.dmg'); assert.equal(both.rank, undefined);
+// de 1.4.0-naam (stack42) wordt nog herkend; bij dezelfde versie wint de huidige naam
+const both = upd.parseRelease({ tag_name: 'v1.4.1', assets: [
+  { name: 'stack42-LAN-Scanner-1.4.1-arm64.dmg', browser_download_url: 'old', digest: 'sha256:aa' },
+  { name: 'Johnny-Bravo-LAN-Scanner-1.4.1-arm64.dmg', browser_download_url: 'new', digest: 'sha256:bb' },
+  { name: 'Johnny-Bravo-LAN-Scanner-1.4.1-arm64.dmg.zip', browser_download_url: 'newzip' }] });
+assert.equal(both.version, '1.4.1'); assert.equal(both.asset.name, 'Johnny-Bravo-LAN-Scanner-1.4.1-arm64.dmg'); assert.equal(both.rank, undefined);
 assert.equal(upd.parseRelease({ tag_name: 'v1.4.0', assets: [{ name: 'stack42-LAN-Scanner-1.4.0-arm64.dmg', browser_download_url: 'u' }] }).version, '1.4.0');
-// een hogere versie onder de oude naam wint nog steeds van een lagere onder de nieuwe
 assert.equal(upd.parseRelease({ tag_name: 'x', assets: [
-  { name: 'stack42-LAN-Scanner-1.4.0-arm64.dmg', browser_download_url: 'a' },
-  { name: 'Johnny-Bravo-LAN-Scanner-1.5.0-arm64.dmg', browser_download_url: 'b' }] }).version, '1.5.0');
-// wat de 1.3.0-updater (alleen de oude naam) in een 1.4.0-release vindt: de overgangskopie
-const OLD_RE = /^Johnny-Bravo-LAN-Scanner-(\d+)\.(\d+)\.(\d+)-arm64\.dmg(\.zip)?$/i;
-assert.ok(OLD_RE.test('Johnny-Bravo-LAN-Scanner-1.4.0-arm64.dmg')); assert.ok(!OLD_RE.test('stack42-LAN-Scanner-1.4.0-arm64.dmg'));
+  { name: 'Johnny-Bravo-LAN-Scanner-1.4.1-arm64.dmg', browser_download_url: 'a' },
+  { name: 'stack42-LAN-Scanner-1.5.0-arm64.dmg', browser_download_url: 'b' }] }).version, '1.5.0');
 
-// Hernoemen van "Johnny Bravo LAN Scanner" naar "stack42 LAN Scanner"
+// Terug van "stack42 LAN Scanner" (1.4.0) naar "Johnny Bravo LAN Scanner"
 {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const rn = require('./lib/rename');
+  assert.equal(rn.NAME, 'Johnny Bravo LAN Scanner');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jb-rename-'));
   const mk = (bundle, exe) => { fs.mkdirSync(path.join(tmp, bundle, 'Contents', 'MacOS'), { recursive: true }); fs.writeFileSync(path.join(tmp, bundle, 'Contents', 'MacOS', exe), 'x'); };
-  // 1.3.0 heeft een update naar 1.4.0 onder de oude mapnaam gezet: hernoemen en opnieuw starten
-  mk('Johnny Bravo LAN Scanner.app', 'stack42 LAN Scanner');
-  const exec = path.join(tmp, 'Johnny Bravo LAN Scanner.app', 'Contents', 'MacOS', 'stack42 LAN Scanner');
+  // de 1.4.0-updater zet 1.4.1 neer onder "stack42 LAN Scanner.app": hernoemen en opnieuw starten
+  mk('stack42 LAN Scanner.app', 'Johnny Bravo LAN Scanner');
+  const exec = path.join(tmp, 'stack42 LAN Scanner.app', 'Contents', 'MacOS', 'Johnny Bravo LAN Scanner');
   const res = rn.renameLegacyBundle(exec);
-  assert.equal(res.to, path.join(tmp, 'stack42 LAN Scanner.app'));
-  assert.equal(res.exec, path.join(tmp, 'stack42 LAN Scanner.app', 'Contents', 'MacOS', 'stack42 LAN Scanner'));
-  assert.ok(fs.existsSync(res.exec)); assert.ok(!fs.existsSync(path.join(tmp, 'Johnny Bravo LAN Scanner.app')));
-  // de nieuwe naam is al bezet: niets overschrijven
-  mk('Johnny Bravo LAN Scanner.app', 'stack42 LAN Scanner');
-  assert.equal(rn.renameLegacyBundle(exec), null); assert.ok(fs.existsSync(path.join(tmp, 'Johnny Bravo LAN Scanner.app')));
-  fs.rmSync(path.join(tmp, 'Johnny Bravo LAN Scanner.app'), { recursive: true });
-  // een echte oude versie (oude uitvoernaam) laten we met rust
-  mk('Johnny Bravo LAN Scanner.app', 'Johnny Bravo LAN Scanner');
+  assert.equal(res.to, path.join(tmp, 'Johnny Bravo LAN Scanner.app'));
+  assert.equal(res.exec, path.join(tmp, 'Johnny Bravo LAN Scanner.app', 'Contents', 'MacOS', 'Johnny Bravo LAN Scanner'));
+  assert.ok(fs.existsSync(res.exec)); assert.ok(!fs.existsSync(path.join(tmp, 'stack42 LAN Scanner.app')));
+  // de huidige naam is al bezet: niets overschrijven
+  mk('stack42 LAN Scanner.app', 'Johnny Bravo LAN Scanner');
+  assert.equal(rn.renameLegacyBundle(exec), null); assert.ok(fs.existsSync(path.join(tmp, 'stack42 LAN Scanner.app')));
   fs.rmSync(path.join(tmp, 'stack42 LAN Scanner.app'), { recursive: true });
-  assert.equal(rn.renameLegacyBundle(path.join(tmp, 'Johnny Bravo LAN Scanner.app', 'Contents', 'MacOS', 'Johnny Bravo LAN Scanner')), null);
-  // al onder de nieuwe naam, of niet als app gestart: niets doen
-  assert.equal(rn.renameLegacyBundle('/Applications/stack42 LAN Scanner.app/Contents/MacOS/stack42 LAN Scanner'), null);
+  // een echte 1.4.0 (eigen uitvoernaam stack42) laten we met rust
+  fs.rmSync(path.join(tmp, 'Johnny Bravo LAN Scanner.app'), { recursive: true });
+  mk('stack42 LAN Scanner.app', 'stack42 LAN Scanner');
+  assert.equal(rn.renameLegacyBundle(path.join(tmp, 'stack42 LAN Scanner.app', 'Contents', 'MacOS', 'stack42 LAN Scanner')), null);
+  // al onder de huidige naam, of niet als app gestart: niets doen
+  assert.equal(rn.renameLegacyBundle('/Applications/Johnny Bravo LAN Scanner.app/Contents/MacOS/Johnny Bravo LAN Scanner'), null);
   assert.equal(rn.renameLegacyBundle('/usr/local/bin/electron'), null);
-  // instellingen: oude map wordt één keer gekopieerd, zonder Chromium-lockbestanden
-  const appData = path.join(tmp, 'Application Support'); const oldDir = path.join(appData, 'Johnny Bravo LAN Scanner'); const newDir = path.join(appData, 'stack42 LAN Scanner');
-  fs.mkdirSync(path.join(oldDir, 'Local Storage'), { recursive: true }); fs.writeFileSync(path.join(oldDir, 'Local Storage', 'db'), 'nl'); fs.writeFileSync(path.join(oldDir, 'SingletonLock'), '');
-  assert.equal(rn.migrateUserData(appData, newDir), true);
-  assert.equal(fs.readFileSync(path.join(newDir, 'Local Storage', 'db'), 'utf8'), 'nl'); assert.ok(!fs.existsSync(path.join(newDir, 'SingletonLock')));
-  fs.writeFileSync(path.join(newDir, 'Local Storage', 'db'), 'de');
-  assert.equal(rn.migrateUserData(appData, newDir), false); assert.equal(fs.readFileSync(path.join(newDir, 'Local Storage', 'db'), 'utf8'), 'de');
+
+  // instellingen
+  const appData = path.join(tmp, 'Application Support'); const s42 = path.join(appData, 'stack42 LAN Scanner'); const jb = path.join(appData, 'Johnny Bravo LAN Scanner');
+  const put = (dir, v, t) => { fs.mkdirSync(path.join(dir, 'Local Storage'), { recursive: true }); fs.writeFileSync(path.join(dir, 'Local Storage', 'db'), v); if (t) fs.utimesSync(path.join(dir, 'Local Storage'), t, t); };
+  const read = () => fs.readFileSync(path.join(jb, 'Local Storage', 'db'), 'utf8');
+  // a) alleen een stack42-map: helemaal overnemen, zonder Chromium-lockbestanden
+  put(s42, 'de'); fs.writeFileSync(path.join(s42, 'SingletonLock'), '');
+  assert.equal(rn.migrateUserData(appData, jb), true); assert.equal(read(), 'de'); assert.ok(!fs.existsSync(path.join(jb, 'SingletonLock')));
+  // b) beide mappen, stack42 nieuwer (taal gekozen in 1.4.0): die instelling wint
+  fs.rmSync(appData, { recursive: true });
+  put(jb, 'nl', new Date('2026-12-06')); put(s42, 'en', new Date('2026-12-08'));
+  assert.equal(rn.migrateUserData(appData, jb), true); assert.equal(read(), 'en');
+  // c) beide mappen, Johnny Bravo nieuwer: niets overschrijven
+  put(jb, 'de', new Date('2026-12-09'));
+  assert.equal(rn.migrateUserData(appData, jb), false); assert.equal(read(), 'de');
+  // d) geen eerdere map: niets doen
   assert.equal(rn.migrateUserData(path.join(tmp, 'leeg'), path.join(tmp, 'leeg', 'x')), false);
   fs.rmSync(tmp, { recursive: true });
 }

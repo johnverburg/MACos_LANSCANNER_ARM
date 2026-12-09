@@ -4,7 +4,7 @@
 set -e
 APP=$1; OUT=$2
 HFS=/tmp/libdmg-hfsplus/build/hfs/hfsplus; DMG=/tmp/libdmg-hfsplus/build/dmg/dmg
-VOL="stack42 LAN Scanner"
+VOL="Johnny Bravo LAN Scanner"
 STAGE=$(mktemp -d); cp -a "$APP" "$STAGE/"
 SIZE=$(( $(du -sm "$STAGE" | cut -f1) * 115 / 100 + 30 ))
 IMG=$(mktemp); dd if=/dev/zero of="$IMG" bs=1M count=$SIZE status=none

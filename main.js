@@ -9,10 +9,10 @@ const { PortScan, COMMON_PORTS } = require('./lib/portscan');
 const updater = require('./lib/updater');
 const rename = require('./lib/rename');
 
-app.setName(rename.NEW_NAME);
+app.setName(rename.NAME);
 
-// Coming from "Johnny Bravo LAN Scanner" (1.3.0 and older): rename our own bundle and restart from it,
-// or, if that isn't needed, carry the old settings over before Chromium opens its profile.
+// Installed under a former name ("stack42 LAN Scanner", 1.4.0): rename our own bundle and restart from
+// it, or, if that isn't needed, carry settings over before Chromium opens its profile.
 const moved = rename.renameLegacyBundle(process.execPath);
 if (moved) {
   spawn('/usr/bin/open', ['-n', moved.to], { detached: true, stdio: 'ignore' }).unref();
@@ -38,7 +38,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 520,
     show: false,
-    title: rename.NEW_NAME,
+    title: rename.NAME,
     titleBarStyle: 'hiddenInset',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1f' : '#ffffff',
     webPreferences: {
@@ -142,7 +142,7 @@ let lang = 'en';
 let pendingUpdate = null;
 let installing = false;
 const u = (k, p = {}) => String((UPD[lang] || UPD.en)[k]).replace(/\{(\w)\}/g, (_, x) => (x in p ? p[x] : ''));
-const userAgent = () => `stack42LanScanner/${app.getVersion()}`;
+const userAgent = () => `JohnnyBravoLanScanner/${app.getVersion()}`;
 
 async function checkForUpdates(manual) {
   let info;
